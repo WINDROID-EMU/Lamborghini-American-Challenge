@@ -1,0 +1,26 @@
+# ROM identity for Lamborghini American — the single source of truth.
+#
+# Read by three consumers, so a revision change is made once, here:
+#   - the build   (CMake generates snesrecomp_rom_identity.h from this file)
+#   - tools/regen.sh
+#   - .github/workflows/release.yml
+#
+# Format is `key = value`, one per line; `#` starts a comment. Values may be
+# quoted. Leaving a digest empty means the build cannot verify a ROM it is
+# handed — it will say so rather than accept it.
+
+display_name    = Lamborghini American
+rom_file        = LA.smc
+# Every digest of the bare image (copier header stripped), so the Retro
+# catalog can take a submission's identity from this file rather than ask
+# the submitter to hash the ROM again. The build verifies on crc32/sha256.
+expected_crc32  = a2c59f2b
+expected_md5    = 36f840bdcd34b487981241f275e6745d
+expected_sha1   = f3e8b066c1cbd83213e416d2ae903b15a93162c3
+expected_sha256 = 8b93d2a90a223dd2563a0dc00930f873c5d795ab51dcc923d3a744089fe703ff
+rom_size        = 524288
+mapping         = lorom
+region          = EUR
+# What a mod package's [[target]] game_id must name to apply to this title
+# (snesrecomp/docs/MOD_PACKAGES.md). Stable across revisions on purpose.
+game_id         = lamborghiniamerican-eur
