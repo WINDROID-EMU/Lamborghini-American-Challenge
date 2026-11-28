@@ -36,13 +36,44 @@ set(SNESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Mod package loader + trusted plugins (required for every title)" FORCE)
 include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 
-add_executable(LamborghiniAmericanSNESRecomp
-    ${SNESRECOMP_RUNNER_SOURCES}
-    src/main.c
-    src/host_contract.c
-    src/game_rtl.c
-    src/gen_stubs.c
-)
+if(ANDROID)
+    add_library(LamborghiniAmericanSNESRecomp SHARED
+        ${SNESRECOMP_RUNNER_SOURCES}
+        src/main.c
+        src/host_contract.c
+        src/game_rtl.c
+        src/gen_stubs.c
+        src/ra_bridge.c
+    )
+    set_target_properties(LamborghiniAmericanSNESRecomp PROPERTIES OUTPUT_NAME "main")
+else()
+    add_executable(LamborghiniAmericanSNESRecomp
+        ${SNESRECOMP_RUNNER_SOURCES}
+        src/main.c
+        src/host_contract.c
+        src/game_rtl.c
+        src/gen_stubs.c
+        src/ra_bridge.c
+    )
+endif()
+
+if(EXISTS "${CMAKE_SOURCE_DIR}/external/rcheevos/include/rc_client.h")
+    file(GLOB RCHEEVOS_SOURCES
+        "${CMAKE_SOURCE_DIR}/external/rcheevos/src/api/*.c"
+        "${CMAKE_SOURCE_DIR}/external/rcheevos/src/client/*.c"
+        "${CMAKE_SOURCE_DIR}/external/rcheevos/src/hash/*.c"
+        "${CMAKE_SOURCE_DIR}/external/rcheevos/src/runtime/*.c"
+        "${CMAKE_SOURCE_DIR}/external/rcheevos/src/util/*.c"
+    )
+    target_sources(LamborghiniAmericanSNESRecomp PRIVATE ${RCHEEVOS_SOURCES})
+    target_include_directories(LamborghiniAmericanSNESRecomp PRIVATE
+        "${CMAKE_SOURCE_DIR}/external/rcheevos/include"
+    )
+    target_compile_definitions(LamborghiniAmericanSNESRecomp PRIVATE
+        HAVE_RCHEEVOS=1
+        RC_CLIENT_SUPPORTS_HASH=1
+    )
+endif()
 
 # ROM identity. rom_identity.txt is the one place the digests live: the build
 # turns it into snesrecomp_rom_identity.h (SNESRECOMP_ROM_EXPECTED_SHA256 and

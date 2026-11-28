@@ -25,3 +25,9 @@
 /input.ini
 
 .DS_Store
+/dumps/
+/external/
+android/.gradle/
+android/app/build/
+android/app/src/main/jniLibs/
+**/__pycache__/

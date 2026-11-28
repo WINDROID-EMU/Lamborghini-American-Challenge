@@ -27,7 +27,30 @@
 
 #include "host_main.h"
 #include "game_rtl.h"
+#include "ra_bridge.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
+
+#ifdef __ANDROID__
+#include <jni.h>
+extern volatile int g_la_in_race;
+JNIEXPORT jboolean JNICALL
+Java_com_retroporting_lamborghini_MainActivity_nativeIsInRace(JNIEnv *env, jobject thiz)
+{
+    (void)env;
+    (void)thiz;
+    return JNI_TRUE;
+}
+JNIEXPORT void JNICALL
+Java_com_retroporting_lamborghini_MainActivity_nativeSetRaCredentials(JNIEnv *env, jobject thiz, jstring user, jstring token)
+{
+    (void)thiz;
+    const char *u = user ? (*env)->GetStringUTFChars(env, user, NULL) : NULL;
+    const char *t = token ? (*env)->GetStringUTFChars(env, token, NULL) : NULL;
+    LaRaSetCredentials(u, t);
+    if (u) (*env)->ReleaseStringUTFChars(env, user, u);
+    if (t) (*env)->ReleaseStringUTFChars(env, token, t);
+}
+#endif
 
 #ifndef __ANDROID__
 #define SDL_MAIN_HANDLED 1
@@ -41,6 +64,14 @@
 #ifndef SNES_GAME_VERSION
 #define SNES_GAME_VERSION "dev"
 #endif
+
+static void LaPrepareFrame(int drawable_w, int drawable_h, int *fw, int *fh)
+{
+    (void)drawable_w;
+    (void)drawable_h;
+    *fh = 192;
+    *fw = 404; /* 21:10 (192 * 21 / 10 = 403.2 -> 404) */
+}
 
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Lamborghini American",
@@ -56,6 +87,8 @@ static const SnesDesktopHostGame kGameHost = {
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
+    .native_widescreen   = true,
+    .prepare_frame       = &LaPrepareFrame,
 };
 
 #ifndef __ANDROID__

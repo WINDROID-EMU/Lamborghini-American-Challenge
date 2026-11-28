@@ -35,6 +35,11 @@
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
+#include "ppu.h"
+#include "ra_bridge.h"
+
+volatile int g_la_in_race = 0;
+extern Ppu *g_ppu;
 
 void GameRunOneFrame(void)
 {
@@ -43,6 +48,17 @@ void GameRunOneFrame(void)
 
 void GameDrawPpuFrame(void)
 {
+    static int on_streak = 0;
+    static int off_streak = 0;
+    int active = (g_ppu != NULL && g_ppu->bgmode == 1 && (g_ppu->screenEnabled[0] & 0x12) == 0x12);
+    if (active) {
+        off_streak = 0;
+        if (++on_streak >= 10) g_la_in_race = 1;
+    } else {
+        on_streak = 0;
+        if (++off_streak >= 15) g_la_in_race = 0;
+    }
+    LaRaTick();
     snes_beam_frame_driver_draw_ppu_frame();
 }
 
