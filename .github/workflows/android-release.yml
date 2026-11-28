@@ -44,24 +44,12 @@ jobs:
       - name: Clone rcheevos and patch submodules for Android SDL3
         run: |
           git clone --depth 1 https://github.com/RetroAchievements/rcheevos.git external/rcheevos
-          sed -i 's/SDL_AndroidGetInternalStoragePath()/SDL_GetAndroidInternalStoragePath()/g' \
-            recomp-ui/src/common/backends/imgui/launcher_imgui.cpp
-          python3 -c "
-          p = 'snesrecomp/runner/src/widescreen.c'
-          s = open(p).read()
-          old = '  for (int y = 0; y < snes_height; y++)\n    memcpy(dst + (size_t)y * pitch, src + (size_t)y * row_bytes, row_bytes);'
-          new = '  int y_offset = (snes_height == 192) ? 16 : 0;\n  for (int y = 0; y < snes_height; y++)\n    memcpy(dst + (size_t)y * pitch, src + (size_t)(y + y_offset) * row_bytes, row_bytes);'
-          if old in s:
-              open(p, 'w').write(s.replace(old, new, 1))
-          "
+          sed -i 's/SDL_AndroidGetInternalStoragePath()/SDL_GetAndroidInternalStoragePath()/g' recomp-ui/src/common/backends/imgui/launcher_imgui.cpp
+          sed -i 's/memcpy(dst + (size_t)y \* pitch, src + (size_t)y \* row_bytes, row_bytes);/memcpy(dst + (size_t)y * pitch, src + (size_t)(y + (snes_height == 192 ? 16 : 0)) * row_bytes, row_bytes);/g' snesrecomp/runner/src/widescreen.c
 
       - name: Build native library (arm64-v8a)
         run: |
-          cmake -S . -B build-android-arm64 -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/26.3.11579264/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-28 \
-            -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build-android-arm64 -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/26.3.11579264/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DCMAKE_BUILD_TYPE=Release
           cmake --build build-android-arm64 --parallel
 
       - name: Stage libmain.so and build APK
@@ -79,7 +67,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.1.0-build.{0}', github.run_number) }}
-          name: Lamborghini American Challenge Recomp (${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('Build #{0}', github.run_number) }})
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: "v0.1.0-build.${{ github.run_number }}"
+          name: "Lamborghini American Challenge Recomp (Build #${{ github.run_number }})"
+          files: "android/app/build/outputs/apk/debug/app-debug.apk"
           generate_release_notes: true
