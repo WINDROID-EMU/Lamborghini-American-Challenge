@@ -26,17 +26,34 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
       - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
 
       - name: Install NDK 26.3 and Ninja
         run: |
+          yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake
 
-      - name: Clone rcheevos
-        run: git clone --depth 1 https://github.com/RetroAchievements/rcheevos.git external/rcheevos
+      - name: Clone rcheevos and patch submodules for Android SDL3
+        run: |
+          git clone --depth 1 https://github.com/RetroAchievements/rcheevos.git external/rcheevos
+          sed -i 's/SDL_AndroidGetInternalStoragePath()/SDL_GetAndroidInternalStoragePath()/g' \
+            recomp-ui/src/common/backends/imgui/launcher_imgui.cpp
+          python3 -c "
+          p = 'snesrecomp/runner/src/widescreen.c'
+          s = open(p).read()
+          old = '  for (int y = 0; y < snes_height; y++)\n    memcpy(dst + (size_t)y * pitch, src + (size_t)y * row_bytes, row_bytes);'
+          new = '  int y_offset = (snes_height == 192) ? 16 : 0;\n  for (int y = 0; y < snes_height; y++)\n    memcpy(dst + (size_t)y * pitch, src + (size_t)(y + y_offset) * row_bytes, row_bytes);'
+          if old in s:
+              open(p, 'w').write(s.replace(old, new, 1))
+          "
 
       - name: Build native library (arm64-v8a)
         run: |
@@ -51,7 +68,6 @@ jobs:
         run: |
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           cp build-android-arm64/libmain.so android/app/src/main/jniLibs/arm64-v8a/libmain.so
-          chmod +x android/gradlew || true
           gradle -p android assembleDebug
 
       - name: Upload APK Artifact
